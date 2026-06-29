@@ -1,10 +1,17 @@
 import { MarkEdit } from 'markedit-api';
 import type { JSONObject, JSONValue, LanguageModelGenerationOptions } from 'markedit-api';
 import type { Writer } from './writers';
+import { loadStoredSettings } from './setup';
 
 const toObject = (value: JSONValue, fallback = {}) => (value ?? fallback) as JSONObject;
 const userSettings = toObject(MarkEdit.userSettings);
 const rootValue = toObject(userSettings['extension.markeditAIWriter']);
+const stored = loadStoredSettings();
+
+// localStorage takes priority over settings.json, which takes priority over defaults
+function get<T>(key: string, fallback: T): T {
+  return (stored[key] ?? rootValue[key] ?? fallback) as T;
+}
 
 export const keyboardShortcut = (rootValue['keyboardShortcut'] as string | undefined) ?? 'Mod-Alt-/';
 export const showsTooltip = (rootValue['showsTooltip'] as boolean | undefined) ?? true;
@@ -13,10 +20,8 @@ export const instructions = (rootValue['instructions'] as string | undefined) ??
 export const generationOptions = (rootValue['generationOptions'] as LanguageModelGenerationOptions | undefined) ?? {};
 export const customWriters = (rootValue['customWriters'] as Writer[] | undefined) ?? [];
 
-// Third-party LLM settings
-// provider: "apple" (default) | "openai" | "openai-compatible"
-export const provider = (rootValue['provider'] as string | undefined) ?? 'apple';
-export const apiKey = (rootValue['apiKey'] as string | undefined) ?? '';
-export const model = (rootValue['model'] as string | undefined) ?? 'gpt-4o';
-// baseURL defaults to OpenAI for "openai" provider; must be set for "openai-compatible"
-export const baseURL = (rootValue['baseURL'] as string | undefined) ?? 'https://api.openai.com/v1';
+// Third-party LLM settings — configured via "AI Writer > Configure Provider..." menu
+export const provider = get('provider', 'apple');
+export const apiKey = get('apiKey', '');
+export const model = get('model', 'gpt-4o');
+export const baseURL = get('baseURL', 'https://api.openai.com/v1');

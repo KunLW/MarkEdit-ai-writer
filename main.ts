@@ -5,6 +5,7 @@ import { createTooltip, updateTooltip, hideTooltip } from './src/tooltip';
 import { startLoading, stopLoading } from './src/loading';
 import { defaultWriters, type Writer } from './src/writers';
 import { createSession } from './src/llm';
+import { runSetup } from './src/setup';
 
 const editorAPI = MarkEdit.editorAPI;
 const sharedSession = createSession();
@@ -31,6 +32,12 @@ MarkEdit.addMainMenuItem({
   icon: 'sparkles',
   children: [
     ...menuItems,
+    { separator: true },
+    {
+      title: 'Configure Provider...',
+      icon: 'gear',
+      action: () => runSetup(),
+    },
     { separator: true },
     {
       title: 'Version 1.1.0',
