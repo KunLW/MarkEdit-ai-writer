@@ -1,13 +1,13 @@
 import { keymap } from '@codemirror/view';
 import { MarkEdit, type MenuItem, type Point, type LanguageModelResponse } from 'markedit-api';
-import { keyboardShortcut, showsTooltip, streaming, instructions, generationOptions, customWriters } from './src/settings';
+import { keyboardShortcut, showsTooltip, streaming, customWriters } from './src/settings';
 import { createTooltip, updateTooltip, hideTooltip } from './src/tooltip';
 import { startLoading, stopLoading } from './src/loading';
 import { defaultWriters, type Writer } from './src/writers';
+import { createSession } from './src/llm';
 
 const editorAPI = MarkEdit.editorAPI;
-const languageModel = MarkEdit.languageModel('Apple-Foundation-Models');
-const sharedSession = (async() => await languageModel.createSession({ instructions }))();
+const sharedSession = createSession();
 
 const menuItems: MenuItem[] = [
   {
@@ -67,7 +67,9 @@ if (showsTooltip) {
 }
 
 async function respondTo(input: string) {
-  const availability = await languageModel.availability();
+  const session = await sharedSession;
+
+  const availability = await session.availability();
   if (availability.unavailableReason !== undefined) {
     const message = availability.unavailableReason === 'Model Not Ready' ? 'The model is being downloaded, please try again later.' : 'The model is not available, please visit the Apple official website for more information.';
     MarkEdit.showAlert({
@@ -77,7 +79,6 @@ async function respondTo(input: string) {
     return;
   }
 
-  const session = await sharedSession;
   if (await session.isResponding()) {
     MarkEdit.showAlert({
       title: 'Session Busy',
@@ -89,9 +90,9 @@ async function respondTo(input: string) {
   startLoading();
   const prompt = createPrompt(input);
   if (streaming) {
-    session.streamResponseTo(prompt, generationOptions, handleResponse);
+    session.streamResponseTo(prompt, handleResponse);
   } else {
-    handleResponse(await session.respondTo(prompt, generationOptions));
+    handleResponse(await session.respondTo(prompt));
   }
 }
 
